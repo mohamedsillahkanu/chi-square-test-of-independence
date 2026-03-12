@@ -1,0 +1,1029 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chi-Square Test of Independence</title>
+    <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { margin: 0; padding: 20px; background-color: #ffffff; font-family: 'Oswald', Arial, sans-serif; color: #000000; font-weight: 500; }
+        .page-container { width: 100%; max-width: 1200px; margin: 0 auto; }
+        .page-header { background-color: #004080; color: #ffffff; padding: 25px 30px; text-align: center; margin-bottom: 15px; border-radius: 8px 8px 0 0; }
+        .logo-row { display: flex; justify-content: center; align-items: center; gap: 30px; margin-bottom: 15px; }
+        .logo-box { background: #ffffff; border-radius: 8px; padding: 10px; display: flex; align-items: center; justify-content: center; }
+        .logo-box img { width: 100px; height: auto; border-radius: 6px; }
+        .page-header h3 { margin: 12px 0 5px; font-size: 14px; font-weight: 700; letter-spacing: 1px; color: #ffffff; }
+        .page-header .tagline { margin: 0; font-size: 10px; font-weight: 500; color: #ffffff; }
+        .page-header h1 { margin: 20px 0 10px; font-size: 24px; font-weight: 700; color: #ffffff; letter-spacing: 1px; }
+        .page-header .subtitle { font-size: 14px; color: #ffffff; font-weight: 500; }
+        .content-card { border: 4px double #004080; border-radius: 12px; padding: 12px; background-color: #ffffff; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1); margin-bottom: 15px; }
+        .content-inner { padding: 25px; }
+        .section-header { background-color: #004080; color: #ffffff; padding: 15px 20px; margin-bottom: 20px; border-radius: 6px; display: flex; align-items: center; gap: 15px; }
+        .section-icon { background: #ffffff; color: #004080; width: 45px; height: 45px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 700; flex-shrink: 0; }
+        .section-title { font-size: 18px; font-weight: 700; letter-spacing: 0.5px; }
+        .upload-section { background: #f8f9fa; padding: 2rem; border-radius: 8px; border: 2px dashed #004080; text-align: center; margin: 1rem 0; transition: all 0.3s ease; }
+        .upload-section:hover { border-color: #0056b3; background: #e7f3ff; }
+        .upload-section.loaded { background: #d4edda; border-color: #28a745; border-style: solid; }
+        .upload-section h3 { color: #004080; margin-bottom: 1rem; font-size: 18px; font-weight: 700; }
+        .upload-section p { color: #000000; font-weight: 500; font-size: 14px; }
+        .file-input-wrapper { position: relative; display: inline-block; cursor: pointer; background: #004080; color: white; padding: 14px 24px; border-radius: 6px; border: 2px solid #004080; font-size: 14px; font-weight: 700; transition: all 0.3s ease; text-transform: uppercase; letter-spacing: 0.5px; font-family: 'Oswald', Arial, sans-serif; margin-top: 1rem; }
+        .file-input-wrapper:hover { background: #0056b3; border-color: #0056b3; }
+        .file-input-wrapper input[type="file"] { position: absolute; left: -9999px; }
+        .file-status { margin-top: 15px; font-weight: 700; }
+        .file-status.loaded { color: #28a745; }
+        .file-status.error { color: #dc3545; }
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0.75rem; margin: 1.5rem 0; }
+        .stats-card { background: #f8f9fa; padding: 1rem; border-radius: 8px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1); text-align: center; border: 2px solid #004080; transition: all 0.2s; }
+        .stats-card:hover { transform: translateY(-3px); box-shadow: 0 4px 12px rgba(0, 64, 128, 0.2); }
+        .stats-card h4 { color: #666; font-size: 11px; margin-bottom: 0.5rem; text-transform: uppercase; }
+        .stats-card .metric-value { font-size: 1.6rem; color: #004080; margin-bottom: 0.25rem; font-weight: 700; }
+        .stats-card .metric-value.success { color: #28a745; }
+        .stats-card .metric-value.warning { color: #ffc107; }
+        .stats-card .metric-value.danger { color: #dc3545; }
+        .stats-card p { color: #666; font-size: 11px; }
+        .btn { padding: 14px 24px; border: 2px solid #004080; border-radius: 6px; font-size: 14px; font-weight: 700; cursor: pointer; text-transform: uppercase; letter-spacing: 0.5px; font-family: 'Oswald', Arial, sans-serif; transition: all 0.2s; margin: 5px; }
+        .btn-primary { background: #004080; color: #ffffff; }
+        .btn-primary:hover { background: #0056b3; border-color: #0056b3; }
+        .btn-secondary { background: #ffffff; color: #004080; }
+        .btn-secondary:hover { background: #004080; color: #ffffff; }
+        .btn-gold { background: #ffc107; color: #000000; border-color: #ffc107; }
+        .btn-gold:hover { background: #e0a800; border-color: #e0a800; }
+        .btn-success { background: #28a745; color: #ffffff; border-color: #28a745; }
+        .btn-success:hover { background: #218838; border-color: #218838; }
+        .btn-danger { background: #dc3545; color: #ffffff; border-color: #dc3545; }
+        .btn-danger:hover { background: #c82333; border-color: #c82333; }
+        .btn:disabled { background: #6c757d; border-color: #6c757d; color: #ffffff; opacity: 0.6; cursor: not-allowed; }
+        .btn-sm { padding: 8px 16px; font-size: 12px; }
+        .alert { padding: 1rem; border-radius: 6px; margin: 1rem 0; font-weight: 500; }
+        .alert-success { background: #d4edda; border: 2px solid #28a745; color: #155724; }
+        .alert-warning { background: #fff3cd; border: 2px solid #ffc107; color: #856404; }
+        .alert-error { background: #f8d7da; border: 2px solid #dc3545; color: #721c24; }
+        .alert-info { background: #e7f3ff; border: 2px solid #004080; color: #004080; }
+        .hidden { display: none !important; }
+        .config-card { background: #f8f9fa; padding: 1.5rem; border-radius: 8px; border: 2px solid #004080; margin: 1rem 0; }
+        .config-card h4 { color: #004080; margin-bottom: 1rem; font-size: 16px; font-weight: 700; }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1rem; }
+        .form-group { margin-bottom: 1rem; }
+        .form-label { display: block; color: #004080; font-size: 12px; font-weight: 700; margin-bottom: 8px; text-transform: uppercase; }
+        .form-input, .form-select { width: 100%; padding: 12px; border: 2px solid #004080; border-radius: 6px; font-family: 'Oswald', sans-serif; font-size: 14px; font-weight: 500; }
+        .form-input:focus, .form-select:focus { outline: none; border-color: #0056b3; box-shadow: 0 0 0 3px rgba(0, 64, 128, 0.1); }
+        .table-container { max-height: 400px; overflow: auto; border: 2px solid #004080; border-radius: 6px; margin: 1rem 0; }
+        .data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        .data-table th { background: #004080; color: #ffffff; padding: 12px; text-align: center; font-weight: 700; position: sticky; top: 0; }
+        .data-table td { padding: 10px 12px; border: 1px solid #ddd; text-align: center; }
+        .data-table td input { width: 70px; padding: 8px; border: 2px solid #004080; border-radius: 4px; text-align: center; font-family: 'Oswald', sans-serif; font-weight: 500; }
+        .data-table tr:nth-child(even) { background: #f8f9fa; }
+        .data-table .total-row { background: #e7f3ff; font-weight: 700; }
+        .data-table .grand-total { background: #004080; color: #fff; font-weight: 700; }
+        .feature-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem; margin: 1.5rem 0; }
+        .feature-card { background: #f8f9fa; padding: 1.5rem; border-radius: 8px; border: 2px solid #004080; }
+        .feature-card h4 { color: #004080; margin-bottom: 1rem; font-size: 16px; font-weight: 700; text-transform: uppercase; }
+        .feature-card ul, .feature-card ol { color: #000000; line-height: 1.8; padding-left: 1.5rem; }
+        .feature-card li { margin-bottom: 0.5rem; font-weight: 500; font-size: 14px; }
+        .feature-card strong { color: #004080; }
+        .result-box { background: #f8f9fa; border: 2px solid #004080; border-radius: 8px; padding: 20px; margin: 15px 0; }
+        .result-title { color: #004080; font-size: 18px; font-weight: 700; margin-bottom: 15px; border-bottom: 2px solid #004080; padding-bottom: 10px; }
+        .interpretation { background: #d4edda; border: 2px solid #28a745; border-radius: 6px; padding: 15px; margin-top: 15px; }
+        .interpretation.not-sig { background: #fff3cd; border-color: #ffc107; }
+        .interpretation h4 { margin-bottom: 10px; font-size: 16px; color: #004080; }
+        .warning-box { background: #fff3cd; border: 2px solid #ffc107; border-radius: 6px; padding: 12px; margin-top: 10px; font-size: 13px; }
+        /* Formula Section Styles */
+        .formula-container { margin: 1rem 0; }
+        .formula-box { background: linear-gradient(135deg, #f0f4f8 0%, #e2e8f0 100%); border: 2px solid #004080; border-radius: 8px; padding: 20px; margin-bottom: 15px; text-align: center; }
+        .formula-box h4 { color: #004080; font-size: 16px; margin-bottom: 15px; text-transform: uppercase; letter-spacing: 0.5px; }
+        .formula { font-family: 'Times New Roman', Times, serif; font-size: 26px; color: #000; padding: 18px 24px; background: #fff; border-radius: 6px; border: 1px solid #004080; display: inline-block; margin: 10px 0; font-style: italic; }
+        .formula-note { font-size: 13px; color: #555; margin-top: 12px; font-style: italic; line-height: 1.7; }
+        .parameters-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 15px; margin: 15px 0; }
+        .parameter-card { background: #fff; border: 2px solid #004080; border-radius: 8px; padding: 15px; transition: all 0.2s; }
+        .parameter-card:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0, 64, 128, 0.15); }
+        .param-symbol { font-family: 'Times New Roman', Times, serif; font-size: 22px; color: #004080; font-weight: bold; font-style: italic; margin-bottom: 5px; }
+        .param-name { font-size: 14px; font-weight: 700; color: #004080; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px; }
+        .param-desc { font-size: 13px; color: #333; line-height: 1.6; }
+        /* Output Explanation Styles */
+        .output-explanation { background: #fff; border: 2px solid #004080; border-radius: 8px; padding: 20px; margin: 15px 0; }
+        .output-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 15px; }
+        .output-card { background: #f8f9fa; border: 2px solid #e2e8f0; border-radius: 8px; overflow: hidden; transition: all 0.2s; }
+        .output-card:hover { border-color: #004080; box-shadow: 0 4px 12px rgba(0, 64, 128, 0.1); }
+        .output-card.highlight-card { border-color: #004080; background: linear-gradient(135deg, #e7f3ff 0%, #f0f7ff 100%); }
+        .output-header { background: #004080; color: #fff; padding: 12px 15px; display: flex; align-items: center; gap: 10px; }
+        .output-symbol { font-family: 'Times New Roman', Times, serif; font-size: 16px; font-weight: bold; font-style: italic; background: #fff; color: #004080; padding: 4px 10px; border-radius: 4px; white-space: nowrap; }
+        .output-name { font-size: 14px; font-weight: 700; }
+        .output-body { padding: 15px; font-size: 13px; line-height: 1.6; }
+        .output-body p { margin-bottom: 8px; }
+        .output-body ul { margin: 8px 0; padding-left: 20px; }
+        .output-body li { margin-bottom: 4px; }
+        .output-body code { background: #e7f3ff; padding: 2px 6px; border-radius: 3px; font-family: monospace; font-size: 12px; }
+        /* Interpretation Guide Table */
+        .interpretation-guide { background: #fff; border: 2px solid #004080; border-radius: 8px; padding: 20px; margin-top: 15px; }
+        .interpretation-guide h4 { color: #004080; font-size: 16px; margin-bottom: 15px; }
+        .guide-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        .guide-table th { background: #004080; color: #fff; padding: 12px; text-align: left; font-weight: 700; }
+        .guide-table td { padding: 12px; border-bottom: 1px solid #e2e8f0; }
+        .guide-table tr:hover { background: #f8f9fa; }
+        .p-badge { display: inline-block; padding: 4px 10px; border-radius: 4px; font-weight: 700; font-size: 12px; }
+        .p-sig { background: #d4edda; color: #155724; }
+        .p-nonsig { background: #f8d7da; color: #721c24; }
+        .p-strong { background: #004080; color: #fff; }
+        /* Publication Tables */
+        .pub-table-container { margin: 20px 0; padding: 20px; background: #fff; border: 1px solid #ddd; border-radius: 6px; }
+        .pub-table-title { font-size: 14px; font-weight: 700; margin-bottom: 8px; font-style: italic; color: #333; }
+        .pub-table-note { font-size: 12px; color: #666; margin-top: 12px; font-style: italic; line-height: 1.6; }
+        .pub-table { width: 100%; border-collapse: collapse; font-family: 'Times New Roman', Times, serif; font-size: 13px; }
+        .pub-table th, .pub-table td { padding: 10px 15px; text-align: center; }
+        .pub-table thead { border-top: 2px solid #000; border-bottom: 1px solid #000; }
+        .pub-table thead th { font-weight: bold; background: transparent; color: #000; }
+        .pub-table tbody { border-bottom: 2px solid #000; }
+        .pub-table tbody td { border: none; }
+        .pub-table .row-label { text-align: left; font-weight: normal; }
+        .pub-table .total-row { border-top: 1px solid #000; font-weight: bold; }
+        .pub-table .expected { font-size: 11px; color: #666; }
+        .stats-table { width: auto; margin: 15px 0; font-family: 'Times New Roman', Times, serif; font-size: 13px; }
+        .stats-table th, .stats-table td { padding: 8px 20px; text-align: left; }
+        .stats-table thead { border-top: 2px solid #000; border-bottom: 1px solid #000; }
+        .stats-table thead th { font-weight: bold; background: transparent; color: #000; }
+        .stats-table tbody { border-bottom: 2px solid #000; }
+        .stats-table tbody td { border: none; }
+        .chart-container { border: 2px solid #004080; border-radius: 8px; margin-top: 15px; background: #fff; min-height: 400px; }
+        .button-row { margin-top: 15px; padding-top: 15px; border-top: 1px solid #ddd; }
+        .page-footer { background-color: #004080; color: #ffffff; padding: 20px 30px; text-align: center; font-size: 13px; line-height: 1.7; font-weight: 500; border-radius: 0 0 8px 8px; }
+        .page-footer p { margin: 6px 0 0; font-size: 12px; color: #ffffff; }
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #f8f9fa; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb { background: #004080; border-radius: 4px; }
+        @media (max-width: 768px) {
+            body { padding: 10px; }
+            .content-inner { padding: 15px; }
+            .page-header h1 { font-size: 20px; }
+            .form-row { grid-template-columns: 1fr; }
+            .feature-grid { grid-template-columns: 1fr; }
+            .btn { padding: 12px 20px; font-size: 13px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="page-container">
+        <!-- Header -->
+        <div class="page-header">
+            <div class="logo-row">
+                <div class="logo-box">
+                    <img src="https://github.com/mohamedsillahkanu/gdp-dashboard-2/raw/6c7463b0d5c3be150aafae695a4bcbbd8aeb1499/ICF-SL.jpg" alt="ICF-SL Logo">
+                </div>
+            </div>
+            <h3>Informatics Consultancy Firm-Sierra Leone<br>(ICF-SL)</h3>
+            <p class="tagline"><em>Driving Data-Driven Solutions for Health and Development</em></p>
+            <h1>CHI-SQUARE TEST OF INDEPENDENCE (χ²)</h1>
+            <p class="subtitle">Statistical Analysis Suite for Categorical Data</p>
+        </div>
+
+        <div class="content-card">
+            <div class="content-inner">
+                <div id="alertContainer"></div>
+
+                <!-- About Section -->
+                <div class="section-header">
+                    <span class="section-icon">?</span>
+                    <span class="section-title">ABOUT THIS TEST</span>
+                </div>
+
+                <div class="feature-grid">
+                    <div class="feature-card">
+                        <h4>What is Chi-Square Test?</h4>
+                        <p style="font-size: 14px; line-height: 1.7;">The Chi-Square (χ²) Test of Independence determines whether there is a statistically significant association between two categorical variables. It compares observed frequencies to expected frequencies under the assumption of independence.</p>
+                    </div>
+                    <div class="feature-card">
+                        <h4>When to Use It</h4>
+                        <ul>
+                            <li>Testing if treatment outcome relates to treatment type</li>
+                            <li>Examining if disease prevalence differs by region</li>
+                            <li>Determining if gender associates with survey responses</li>
+                            <li>Checking if malaria test results vary by age group</li>
+                        </ul>
+                    </div>
+                    <div class="feature-card">
+                        <h4>Requirements & Assumptions</h4>
+                        <ul>
+                            <li><strong>Categorical data:</strong> Both variables must be categorical</li>
+                            <li><strong>Independence:</strong> Observations must be independent</li>
+                            <li><strong>Sample size:</strong> Expected frequency ≥ 5 in 80%+ cells</li>
+                            <li><strong>Random sampling:</strong> Data from random sample</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Formula & Mathematics Section -->
+                <div class="section-header">
+                    <span class="section-icon">∑</span>
+                    <span class="section-title">TEST FORMULA & MATHEMATICS</span>
+                </div>
+
+                <div class="formula-container">
+
+                    <div class="formula-box">
+                        <h4>Chi-Square Test Statistic</h4>
+                        <div class="formula">
+                            χ² = Σ [ (O<sub>ij</sub> − E<sub>ij</sub>)² / E<sub>ij</sub> ]
+                        </div>
+                        <p class="formula-note">
+                            The sum is taken over all cells <em>i</em> (rows) and <em>j</em> (columns) of the contingency table.<br>
+                            A large χ² value means observed counts are far from what would be expected under independence.
+                        </p>
+                    </div>
+
+                    <div class="formula-box" style="margin-top: 15px;">
+                        <h4>Expected Frequency for Each Cell</h4>
+                        <div class="formula">
+                            E<sub>ij</sub> = (Row Total<sub>i</sub> × Column Total<sub>j</sub>) / N
+                        </div>
+                        <p class="formula-note">
+                            This is the frequency we would <em>expect</em> in cell (i, j) if the two variables were completely independent of each other.<br>
+                            <strong>N</strong> = total number of observations in the entire table.
+                        </p>
+                    </div>
+
+                    <div class="formula-box" style="margin-top: 15px;">
+                        <h4>Degrees of Freedom</h4>
+                        <div class="formula">
+                            df = (r − 1) × (c − 1)
+                        </div>
+                        <p class="formula-note">
+                            Where <strong>r</strong> = number of rows and <strong>c</strong> = number of columns in the contingency table.<br>
+                            Degrees of freedom determine which chi-square distribution is used to find the critical value and p-value.
+                        </p>
+                    </div>
+
+                    <!-- Variable Parameters -->
+                    <div class="parameters-grid" style="margin-top: 20px;">
+                        <div class="parameter-card">
+                            <div class="param-symbol">O<sub>ij</sub></div>
+                            <div class="param-name">Observed Frequency</div>
+                            <div class="param-desc">The actual count of observations in row <em>i</em> and column <em>j</em> of your contingency table. This is the raw data you collect or upload. For example, the number of patients in "Region A" who tested "Positive" for malaria.</div>
+                        </div>
+                        <div class="parameter-card">
+                            <div class="param-symbol">E<sub>ij</sub></div>
+                            <div class="param-name">Expected Frequency</div>
+                            <div class="param-desc">The count we would expect in cell (i, j) if the two variables had no association. Calculated as (Row Total × Column Total) / N. Serves as the baseline for comparison against observed data. <strong>Should be ≥ 5</strong> in at least 80% of cells.</div>
+                        </div>
+                        <div class="parameter-card">
+                            <div class="param-symbol">χ²</div>
+                            <div class="param-name">Chi-Square Statistic</div>
+                            <div class="param-desc">The overall test statistic — a single number summarising how different observed counts are from expected counts across all cells. <strong>χ² = 0</strong> means perfect agreement with independence. The larger the value, the stronger the evidence of association between the two variables.</div>
+                        </div>
+                        <div class="parameter-card">
+                            <div class="param-symbol">df</div>
+                            <div class="param-name">Degrees of Freedom</div>
+                            <div class="param-desc">Controls the shape of the chi-square distribution used for testing. Equals (rows − 1) × (columns − 1). A 2×2 table has df = 1; a 3×4 table has df = 6. Higher df shifts the critical value threshold upward, requiring a larger χ² to reach significance.</div>
+                        </div>
+                        <div class="parameter-card">
+                            <div class="param-symbol">p</div>
+                            <div class="param-name">P-Value</div>
+                            <div class="param-desc">The probability of observing a χ² value at least as large as the one calculated, assuming the null hypothesis (independence) is true. <strong>p &lt; 0.05</strong>: reject independence, conclude association. <strong>p ≥ 0.05</strong>: insufficient evidence to reject independence.</div>
+                        </div>
+                        <div class="parameter-card">
+                            <div class="param-symbol">V</div>
+                            <div class="param-name">Cramér's V (Effect Size)</div>
+                            <div class="param-desc">Measures the strength of association, ranging from 0 (no association) to 1 (perfect association). Calculated as: <strong>V = √(χ² / (N × min(r−1, c−1)))</strong>. Useful because χ² alone depends on sample size — Cramér's V standardises the effect regardless of N.</div>
+                        </div>
+                        <div class="parameter-card">
+                            <div class="param-symbol">N</div>
+                            <div class="param-name">Total Sample Size</div>
+                            <div class="param-desc">The grand total of all observations in the contingency table — the sum of every cell. Larger N generally increases statistical power, making it easier to detect even small associations. Chi-square results should always be interpreted alongside N to avoid over-interpreting trivial effects in very large samples.</div>
+                        </div>
+                        <div class="parameter-card">
+                            <div class="param-symbol">α</div>
+                            <div class="param-name">Significance Level</div>
+                            <div class="param-desc">The pre-specified threshold for rejecting the null hypothesis. Commonly set at 0.05, meaning we accept a 5% chance of a false positive. More conservative studies use α = 0.01. Comparing p against α gives the binary reject/fail-to-reject decision for the test.</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Understanding Your Results Section -->
+                <div class="section-header">
+                    <span class="section-icon">📊</span>
+                    <span class="section-title">UNDERSTANDING YOUR RESULTS</span>
+                </div>
+
+                <div class="output-explanation">
+                    <h4 style="color: #004080; margin-bottom: 15px;">Output Parameters Explained</h4>
+
+                    <div class="output-grid">
+                        <div class="output-card highlight-card">
+                            <div class="output-header">
+                                <span class="output-symbol">χ²</span>
+                                <span class="output-name">Chi-Square Statistic (Most Important)</span>
+                            </div>
+                            <div class="output-body">
+                                <p><strong>What it is:</strong> The overall measure of discrepancy between observed and expected counts</p>
+                                <p><strong>Interpretation:</strong></p>
+                                <ul>
+                                    <li><strong>χ² ≈ 0:</strong> Observed matches expected — variables are likely independent</li>
+                                    <li><strong>χ² is large:</strong> Observed deviates from expected — evidence of association</li>
+                                    <li>Compare to the critical value at your chosen df and α</li>
+                                </ul>
+                                <p><strong>Note:</strong> χ² alone does not tell you about direction or strength — use Cramér's V for that</p>
+                            </div>
+                        </div>
+
+                        <div class="output-card">
+                            <div class="output-header">
+                                <span class="output-symbol">df</span>
+                                <span class="output-name">Degrees of Freedom</span>
+                            </div>
+                            <div class="output-body">
+                                <p><strong>What it is:</strong> The number of values free to vary in the test calculation</p>
+                                <p><strong>Formula:</strong> (rows − 1) × (columns − 1)</p>
+                                <p><strong>Examples:</strong></p>
+                                <ul>
+                                    <li>2×2 table → df = 1</li>
+                                    <li>3×2 table → df = 2</li>
+                                    <li>4×3 table → df = 6</li>
+                                </ul>
+                                <p><strong>Used for:</strong> Looking up the chi-square critical value and computing the p-value</p>
+                            </div>
+                        </div>
+
+                        <div class="output-card">
+                            <div class="output-header">
+                                <span class="output-symbol">p</span>
+                                <span class="output-name">P-Value (Statistical Significance)</span>
+                            </div>
+                            <div class="output-body">
+                                <p><strong>What it is:</strong> Probability of this result (or more extreme) if there is truly no association</p>
+                                <p><strong>Interpretation:</strong></p>
+                                <ul>
+                                    <li><strong>p &lt; 0.001:</strong> Very strong evidence of association</li>
+                                    <li><strong>p &lt; 0.01:</strong> Strong evidence</li>
+                                    <li><strong>p &lt; 0.05:</strong> Significant — reject independence</li>
+                                    <li><strong>p ≥ 0.05:</strong> Insufficient evidence — variables appear independent</li>
+                                </ul>
+                                <p><strong>Note:</strong> Statistical significance does not equal practical importance</p>
+                            </div>
+                        </div>
+
+                        <div class="output-card">
+                            <div class="output-header">
+                                <span class="output-symbol">V</span>
+                                <span class="output-name">Cramér's V (Effect Size)</span>
+                            </div>
+                            <div class="output-body">
+                                <p><strong>What it is:</strong> Standardised measure of association strength (0 to 1)</p>
+                                <p><strong>Formula:</strong> <code>V = √(χ² / (N × min(r−1, c−1)))</code></p>
+                                <p><strong>Interpretation:</strong></p>
+                                <ul>
+                                    <li><strong>V &lt; 0.10:</strong> Negligible association</li>
+                                    <li><strong>V = 0.10–0.19:</strong> Weak association</li>
+                                    <li><strong>V = 0.20–0.39:</strong> Moderate association</li>
+                                    <li><strong>V = 0.40–0.59:</strong> Relatively strong association</li>
+                                    <li><strong>V ≥ 0.60:</strong> Strong association</li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <div class="output-card">
+                            <div class="output-header">
+                                <span class="output-symbol">E<sub>ij</sub></span>
+                                <span class="output-name">Expected Frequencies (in table)</span>
+                            </div>
+                            <div class="output-body">
+                                <p><strong>What it is:</strong> The frequency predicted for each cell under independence (shown in parentheses in the publication table)</p>
+                                <p><strong>Why it matters:</strong></p>
+                                <ul>
+                                    <li>If E<sub>ij</sub> &lt; 5 in more than 20% of cells, the chi-square approximation is unreliable</li>
+                                    <li>Consider Fisher's Exact Test for small expected counts</li>
+                                    <li>Large differences between O<sub>ij</sub> and E<sub>ij</sub> in a specific cell indicate where the association is strongest</li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <div class="output-card">
+                            <div class="output-header">
+                                <span class="output-symbol">N</span>
+                                <span class="output-name">Total Sample Size</span>
+                            </div>
+                            <div class="output-body">
+                                <p><strong>What it is:</strong> Grand total of all observations across all cells</p>
+                                <p><strong>Why it matters:</strong></p>
+                                <ul>
+                                    <li>Very large N can make trivial differences statistically significant</li>
+                                    <li>Very small N may miss real associations (low power)</li>
+                                    <li>Always report N alongside χ² and p-value to give readers context</li>
+                                </ul>
+                                <p><strong>Recommended:</strong> Minimum N of 20–30 for reliable results</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Interpretation Guide Table -->
+                    <div class="interpretation-guide">
+                        <h4>📖 Quick P-Value and Effect Size Interpretation Guide</h4>
+                        <table class="guide-table">
+                            <thead>
+                                <tr>
+                                    <th>P-Value</th>
+                                    <th>Decision</th>
+                                    <th>Cramér's V</th>
+                                    <th>Strength of Association</th>
+                                    <th>Practical Meaning (Example)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><span class="p-badge p-strong">p &lt; 0.001</span></td>
+                                    <td>Reject H₀ (very strong)</td>
+                                    <td>V ≥ 0.60</td>
+                                    <td>Strong</td>
+                                    <td>Malaria positivity strongly differs across regions</td>
+                                </tr>
+                                <tr>
+                                    <td><span class="p-badge p-sig">p &lt; 0.01</span></td>
+                                    <td>Reject H₀ (strong)</td>
+                                    <td>V = 0.40–0.59</td>
+                                    <td>Relatively Strong</td>
+                                    <td>Treatment outcome moderately linked to drug type</td>
+                                </tr>
+                                <tr>
+                                    <td><span class="p-badge p-sig">p &lt; 0.05</span></td>
+                                    <td>Reject H₀ (significant)</td>
+                                    <td>V = 0.20–0.39</td>
+                                    <td>Moderate</td>
+                                    <td>Gender has a moderate association with survey response</td>
+                                </tr>
+                                <tr>
+                                    <td><span class="p-badge p-sig">p &lt; 0.05</span></td>
+                                    <td>Reject H₀ (significant)</td>
+                                    <td>V = 0.10–0.19</td>
+                                    <td>Weak</td>
+                                    <td>Age group weakly associated with RDT result</td>
+                                </tr>
+                                <tr>
+                                    <td><span class="p-badge p-nonsig">p ≥ 0.05</span></td>
+                                    <td>Fail to Reject H₀</td>
+                                    <td>V &lt; 0.10</td>
+                                    <td>Negligible / None</td>
+                                    <td>District of residence unrelated to treatment adherence</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <p style="margin-top: 15px; font-size: 13px; color: #333;">
+                            <strong>💡 Reporting Tip:</strong> Always report all three — χ², df, and p — alongside Cramér's V and N.
+                            Example: <em>χ²(2) = 8.45, p = 0.015, V = 0.31, N = 250</em>
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Data Input Section -->
+                <div class="section-header">
+                    <span class="section-icon">1</span>
+                    <span class="section-title">DATA INPUT</span>
+                </div>
+
+                <div class="config-card">
+                    <h4>Upload Your Data File</h4>
+                    <p style="margin-bottom: 15px; color: #333;">Upload a CSV or Excel file containing your categorical data. Need a sample? Download our template first.</p>
+                    <button class="btn btn-gold" onclick="downloadSampleData()">📥 Download Sample Data</button>
+                </div>
+
+                <!-- File Upload Section -->
+                <div id="fileUploadSection">
+                    <div class="upload-section" id="uploadZone">
+                        <h3>📁 UPLOAD DATA FILE</h3>
+                        <p>Upload a CSV or Excel file with your categorical data columns</p>
+                        <label class="file-input-wrapper">
+                            Choose File
+                            <input type="file" id="fileInput" accept=".csv,.xlsx,.xls">
+                        </label>
+                        <div id="fileStatus" class="file-status"></div>
+                    </div>
+
+                    <div class="alert alert-info">
+                        <strong>File Format:</strong> Your file should have categorical data in two or more columns. Select two columns and the tool will automatically build the contingency table.
+                    </div>
+
+                    <div id="columnSelectSection" class="config-card hidden">
+                        <h4>Select Variables for Analysis</h4>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label">Row Variable (Variable 1)</label>
+                                <select id="rowVarSelect" class="form-select">
+                                    <option value="">-- Select Column --</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Column Variable (Variable 2)</label>
+                                <select id="colVarSelect" class="form-select">
+                                    <option value="">-- Select Column --</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Significance Level (α)</label>
+                            <select id="alpha" class="form-select" style="width: 200px;">
+                                <option value="0.01">0.01</option>
+                                <option value="0.05" selected>0.05</option>
+                                <option value="0.10">0.10</option>
+                            </select>
+                        </div>
+                        <button class="btn btn-primary" onclick="buildTableFromFile()">📊 Build Contingency Table</button>
+                    </div>
+                </div>
+
+                <!-- Data Entry Table -->
+                <div id="dataSection" class="hidden">
+                    <div class="section-header">
+                        <span class="section-icon">2</span>
+                        <span class="section-title">OBSERVED FREQUENCIES</span>
+                    </div>
+                    <div class="table-container" id="tableContainer"></div>
+                    <div style="margin-top: 1rem;">
+                        <button class="btn btn-success" onclick="runTest()">🧪 Run Chi-Square Test</button>
+                        <button class="btn btn-danger btn-sm" onclick="clearData()">🗑️ Clear</button>
+                    </div>
+                </div>
+
+                <!-- Results Section -->
+                <div id="resultsSection" class="hidden">
+                    <div class="section-header">
+                        <span class="section-icon">3</span>
+                        <span class="section-title">TEST RESULTS</span>
+                    </div>
+
+                    <div class="stats-grid" id="quickStats"></div>
+
+                    <div id="interpretation" class="interpretation">
+                        <h4>📋 Interpretation</h4>
+                        <p id="interpretationText"></p>
+                    </div>
+
+                    <div id="warningBox" class="warning-box hidden">
+                        <strong>⚠️ Warning:</strong> <span id="warningText"></span>
+                    </div>
+
+                    <!-- Publication Tables -->
+                    <div class="result-box">
+                        <div class="result-title">📄 Publication-Ready Tables</div>
+                        <div class="pub-table-container" id="pubContingencyTable"></div>
+                        <div class="pub-table-container" id="pubStatsTable"></div>
+                        <div class="button-row">
+                            <button class="btn btn-gold btn-sm" onclick="copyTable('contingency')">📋 Copy Contingency Table</button>
+                            <button class="btn btn-gold btn-sm" onclick="copyTable('stats')">📋 Copy Statistics Table</button>
+                            <button class="btn btn-secondary btn-sm" onclick="exportHTML()">💾 Export as HTML</button>
+                        </div>
+                    </div>
+
+                    <!-- Chart Section -->
+                    <div class="result-box">
+                        <div class="result-title">📊 Visualization</div>
+                        <div style="margin-bottom: 10px;">
+                            <button class="btn btn-gold btn-sm" onclick="renderChart('grouped')">Grouped Bar</button>
+                            <button class="btn btn-gold btn-sm" onclick="renderChart('stacked')">Stacked Bar</button>
+                            <button class="btn btn-gold btn-sm" onclick="renderChart('percent')">100% Stacked</button>
+                        </div>
+                        <div class="chart-container" id="chartArea"></div>
+                        <div class="button-row">
+                            <button class="btn btn-gold btn-sm" onclick="exportChart('png')">📥 Download PNG</button>
+                            <button class="btn btn-gold btn-sm" onclick="exportChart('svg')">📥 Download SVG</button>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="page-footer">
+            Informatics Consultancy Firm-Sierra Leone (ICF-SL)
+            <p><em>Driving Data-Driven Solutions for Health and Development</em></p>
+        </div>
+    </div>
+
+    <script>
+        // Global variables
+        let currentRows = 0;
+        let currentCols = 0;
+        let lastResults = null;
+        let uploadedData = [];
+        let uploadedColumns = [];
+
+        function showAlert(message, type) {
+            const container = document.getElementById('alertContainer');
+            container.innerHTML = `<div class="alert alert-${type}">${message}</div>`;
+            setTimeout(() => container.innerHTML = '', 5000);
+        }
+
+        // File upload handling
+        document.getElementById('fileInput').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const statusEl = document.getElementById('fileStatus');
+            const uploadZone = document.getElementById('uploadZone');
+
+            statusEl.innerHTML = 'Loading...';
+            statusEl.className = 'file-status';
+
+            const reader = new FileReader();
+            const isCSV = file.name.toLowerCase().endsWith('.csv');
+
+            reader.onload = function(event) {
+                try {
+                    if (isCSV) {
+                        const result = Papa.parse(event.target.result, { header: true, skipEmptyLines: true });
+                        uploadedData = result.data;
+                        uploadedColumns = result.meta.fields || [];
+                    } else {
+                        const data = new Uint8Array(event.target.result);
+                        const workbook = XLSX.read(data, { type: 'array' });
+                        const sheetName = workbook.SheetNames[0];
+                        uploadedData = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName]);
+                        uploadedColumns = Object.keys(uploadedData[0] || {});
+                    }
+
+                    statusEl.innerHTML = `✓ Loaded: ${file.name} (${uploadedData.length} rows, ${uploadedColumns.length} columns)`;
+                    statusEl.className = 'file-status loaded';
+                    uploadZone.classList.add('loaded');
+
+                    const rowSelect = document.getElementById('rowVarSelect');
+                    const colSelect = document.getElementById('colVarSelect');
+                    rowSelect.innerHTML = '<option value="">-- Select Column --</option>';
+                    colSelect.innerHTML = '<option value="">-- Select Column --</option>';
+
+                    uploadedColumns.forEach(col => {
+                        rowSelect.innerHTML += `<option value="${col}">${col}</option>`;
+                        colSelect.innerHTML += `<option value="${col}">${col}</option>`;
+                    });
+
+                    document.getElementById('columnSelectSection').classList.remove('hidden');
+                    showAlert('File loaded successfully! Select your variables.', 'success');
+
+                } catch (err) {
+                    statusEl.innerHTML = '✗ Error loading file';
+                    statusEl.className = 'file-status error';
+                    showAlert('Error loading file: ' + err.message, 'error');
+                }
+            };
+
+            if (isCSV) reader.readAsText(file);
+            else reader.readAsArrayBuffer(file);
+        });
+
+        function buildTableFromFile() {
+            const rowVar = document.getElementById('rowVarSelect').value;
+            const colVar = document.getElementById('colVarSelect').value;
+
+            if (!rowVar || !colVar) { showAlert('Please select both variables.', 'warning'); return; }
+            if (rowVar === colVar) { showAlert('Please select different variables.', 'warning'); return; }
+
+            const rowValues = [...new Set(uploadedData.map(d => d[rowVar]).filter(v => v !== null && v !== undefined && v !== ''))];
+            const colValues = [...new Set(uploadedData.map(d => d[colVar]).filter(v => v !== null && v !== undefined && v !== ''))];
+
+            const contingency = {};
+            rowValues.forEach(r => { contingency[r] = {}; colValues.forEach(c => contingency[r][c] = 0); });
+            uploadedData.forEach(row => {
+                const r = row[rowVar], c = row[colVar];
+                if (r && c && contingency[r] && contingency[r][c] !== undefined) contingency[r][c]++;
+            });
+
+            currentRows = rowValues.length;
+            currentCols = colValues.length;
+
+            let html = '<table class="data-table"><thead><tr>';
+            html += `<th>${rowVar} \\ ${colVar}</th>`;
+            colValues.forEach((c, j) => { html += `<th><input type="text" id="colLabel${j}" value="${c}" style="width:100px;"></th>`; });
+            html += '<th>Row Total</th></tr></thead><tbody>';
+
+            rowValues.forEach((r, i) => {
+                html += '<tr>';
+                html += `<td><input type="text" id="rowLabel${i}" value="${r}" style="width:100px;"></td>`;
+                colValues.forEach((c, j) => { html += `<td><input type="number" id="cell${i}_${j}" value="${contingency[r][c]}" min="0"></td>`; });
+                html += `<td id="rowTotal${i}" class="total-row">0</td></tr>`;
+            });
+
+            html += '<tr class="total-row"><td><strong>Column Total</strong></td>';
+            colValues.forEach((c, j) => { html += `<td id="colTotal${j}">0</td>`; });
+            html += `<td id="grandTotal" class="grand-total">0</td></tr></tbody></table>`;
+
+            document.getElementById('tableContainer').innerHTML = html;
+            document.getElementById('dataSection').classList.remove('hidden');
+
+            for (let i = 0; i < currentRows; i++)
+                for (let j = 0; j < currentCols; j++)
+                    document.getElementById(`cell${i}_${j}`).addEventListener('input', updateTotals);
+
+            // Store variable names for the alpha select reference
+            document.getElementById('rowVarSelect').dataset.selected = rowVar;
+            document.getElementById('colVarSelect').dataset.selected = colVar;
+
+            updateTotals();
+            showAlert('Contingency table built from your data!', 'success');
+        }
+
+        function updateTotals() {
+            let grandTotal = 0;
+            const colTotals = new Array(currentCols).fill(0);
+            for (let i = 0; i < currentRows; i++) {
+                let rowTotal = 0;
+                for (let j = 0; j < currentCols; j++) {
+                    const val = parseInt(document.getElementById(`cell${i}_${j}`).value) || 0;
+                    rowTotal += val;
+                    colTotals[j] += val;
+                }
+                document.getElementById(`rowTotal${i}`).textContent = rowTotal;
+                grandTotal += rowTotal;
+            }
+            for (let j = 0; j < currentCols; j++) document.getElementById(`colTotal${j}`).textContent = colTotals[j];
+            document.getElementById('grandTotal').textContent = grandTotal;
+        }
+
+        function getObserved() {
+            const observed = [];
+            for (let i = 0; i < currentRows; i++) {
+                const row = [];
+                for (let j = 0; j < currentCols; j++) row.push(parseInt(document.getElementById(`cell${i}_${j}`).value) || 0);
+                observed.push(row);
+            }
+            return observed;
+        }
+
+        function getLabels() {
+            const rowLabels = [], colLabels = [];
+            for (let i = 0; i < currentRows; i++) rowLabels.push(document.getElementById(`rowLabel${i}`).value || `Row ${i+1}`);
+            for (let j = 0; j < currentCols; j++) colLabels.push(document.getElementById(`colLabel${j}`).value || `Col ${j+1}`);
+            return { rowLabels, colLabels };
+        }
+
+        function calculateExpected(observed) {
+            const rowTotals = observed.map(row => row.reduce((a, b) => a + b, 0));
+            const colTotals = [];
+            for (let j = 0; j < currentCols; j++) {
+                let sum = 0;
+                for (let i = 0; i < currentRows; i++) sum += observed[i][j];
+                colTotals.push(sum);
+            }
+            const grandTotal = rowTotals.reduce((a, b) => a + b, 0);
+            const expected = [];
+            for (let i = 0; i < currentRows; i++) {
+                const row = [];
+                for (let j = 0; j < currentCols; j++) row.push((rowTotals[i] * colTotals[j]) / grandTotal);
+                expected.push(row);
+            }
+            return { expected, rowTotals, colTotals, grandTotal };
+        }
+
+        function calculateChiSquare(observed, expected) {
+            let chiSquare = 0;
+            for (let i = 0; i < currentRows; i++)
+                for (let j = 0; j < currentCols; j++)
+                    if (expected[i][j] > 0) chiSquare += Math.pow(observed[i][j] - expected[i][j], 2) / expected[i][j];
+            return chiSquare;
+        }
+
+        function pValueFromChiSquare(x, df) {
+            if (x <= 0) return 1;
+            const z = Math.pow(x / df, 1/3) - (1 - 2/(9*df));
+            const se = Math.sqrt(2/(9*df));
+            const zScore = z / se;
+            const p = 0.5 * (1 + erf(zScore / Math.sqrt(2)));
+            return 1 - p;
+        }
+
+        function erf(x) {
+            const a1 = 0.254829592, a2 = -0.284496736, a3 = 1.421413741;
+            const a4 = -1.453152027, a5 = 1.061405429, p = 0.3275911;
+            const sign = x < 0 ? -1 : 1;
+            x = Math.abs(x);
+            const t = 1.0 / (1.0 + p * x);
+            const y = 1.0 - (((((a5 * t + a4) * t) + a3) * t + a2) * t + a1) * t * Math.exp(-x * x);
+            return sign * y;
+        }
+
+        function calculateCramersV(chiSquare, n, rows, cols) {
+            return Math.sqrt(chiSquare / (n * (Math.min(rows, cols) - 1)));
+        }
+
+        function interpretCramersV(v) {
+            if (v < 0.1) return 'Negligible';
+            if (v < 0.2) return 'Weak';
+            if (v < 0.4) return 'Moderate';
+            if (v < 0.6) return 'Relatively Strong';
+            return 'Strong';
+        }
+
+        function runTest() {
+            const observed = getObserved();
+            const { expected, rowTotals, colTotals, grandTotal } = calculateExpected(observed);
+            const labels = getLabels();
+
+            if (grandTotal === 0) { showAlert('Please ensure the table has data.', 'warning'); return; }
+
+            const df = (currentRows - 1) * (currentCols - 1);
+            const chiSquare = calculateChiSquare(observed, expected);
+            const alpha = parseFloat(document.getElementById('alpha').value);
+            const pValue = pValueFromChiSquare(chiSquare, df);
+            const cramersV = calculateCramersV(chiSquare, grandTotal, currentRows, currentCols);
+            const isSignificant = pValue < alpha;
+
+            let lowExpectedCount = 0;
+            for (let i = 0; i < currentRows; i++)
+                for (let j = 0; j < currentCols; j++)
+                    if (expected[i][j] < 5) lowExpectedCount++;
+
+            const totalCells = currentRows * currentCols;
+            const lowExpectedPercent = (lowExpectedCount / totalCells) * 100;
+
+            lastResults = { observed, expected, rowTotals, colTotals, grandTotal, labels, df, chiSquare, pValue, cramersV, alpha, isSignificant, lowExpectedCount, lowExpectedPercent };
+
+            const rowVarName = document.getElementById('rowVarSelect').value || 'Row Variable';
+            const colVarName = document.getElementById('colVarSelect').value || 'Column Variable';
+
+            document.getElementById('quickStats').innerHTML = `
+                <div class="stats-card"><h4>Chi-Square (χ²)</h4><div class="metric-value">${chiSquare.toFixed(3)}</div><p>Test Statistic</p></div>
+                <div class="stats-card"><h4>Degrees of Freedom</h4><div class="metric-value">${df}</div><p>df = (r-1)(c-1)</p></div>
+                <div class="stats-card"><h4>P-Value</h4><div class="metric-value ${isSignificant ? 'success' : 'danger'}">${pValue < 0.0001 ? '< 0.0001' : pValue.toFixed(4)}</div><p>${isSignificant ? 'Significant' : 'Not Significant'}</p></div>
+                <div class="stats-card"><h4>Cramér's V</h4><div class="metric-value">${cramersV.toFixed(3)}</div><p>${interpretCramersV(cramersV)} Effect</p></div>
+                <div class="stats-card"><h4>Sample Size (N)</h4><div class="metric-value">${grandTotal}</div><p>Total Observations</p></div>
+            `;
+
+            const interpBox = document.getElementById('interpretation');
+            const interpText = document.getElementById('interpretationText');
+
+            if (isSignificant) {
+                interpBox.className = 'interpretation';
+                interpText.innerHTML = `<strong>Result:</strong> Reject the null hypothesis (p = ${pValue < 0.0001 ? '< 0.0001' : pValue.toFixed(4)} &lt; α = ${alpha}).<br><br>
+                    There is a <strong>statistically significant association</strong> between <em>${rowVarName}</em> and <em>${colVarName}</em>.<br><br>
+                    The effect size (Cramér's V = ${cramersV.toFixed(3)}) indicates a <strong>${interpretCramersV(cramersV).toLowerCase()}</strong> association.`;
+            } else {
+                interpBox.className = 'interpretation not-sig';
+                interpText.innerHTML = `<strong>Result:</strong> Fail to reject the null hypothesis (p = ${pValue.toFixed(4)} ≥ α = ${alpha}).<br><br>
+                    There is <strong>no statistically significant association</strong> between <em>${rowVarName}</em> and <em>${colVarName}</em>.<br><br>
+                    The variables appear to be independent.`;
+            }
+
+            if (lowExpectedPercent > 20) {
+                document.getElementById('warningBox').classList.remove('hidden');
+                document.getElementById('warningText').textContent =
+                    `${lowExpectedCount} of ${totalCells} cells (${lowExpectedPercent.toFixed(0)}%) have expected frequencies < 5. Consider using Fisher's Exact Test.`;
+            } else {
+                document.getElementById('warningBox').classList.add('hidden');
+            }
+
+            renderPublicationTables(rowVarName, colVarName);
+            renderChart('grouped');
+
+            document.getElementById('resultsSection').classList.remove('hidden');
+            document.getElementById('resultsSection').scrollIntoView({ behavior: 'smooth' });
+            showAlert('Chi-Square test completed!', 'success');
+        }
+
+        function renderPublicationTables(rowVarName, colVarName) {
+            const r = lastResults;
+            rowVarName = rowVarName || 'Row Variable';
+            colVarName = colVarName || 'Column Variable';
+
+            let html = `<div class="pub-table-title">Table 1. Cross-tabulation of ${rowVarName} by ${colVarName}</div>`;
+            html += '<table class="pub-table"><thead><tr>';
+            html += `<th style="text-align:left;">${rowVarName}</th>`;
+            for (let j = 0; j < currentCols; j++) html += `<th>${r.labels.colLabels[j]}</th>`;
+            html += '<th>Total</th></tr></thead><tbody>';
+
+            for (let i = 0; i < currentRows; i++) {
+                html += `<tr><td class="row-label">${r.labels.rowLabels[i]}</td>`;
+                for (let j = 0; j < currentCols; j++) {
+                    const obs = r.observed[i][j];
+                    const exp = r.expected[i][j].toFixed(1);
+                    const pct = ((obs / r.rowTotals[i]) * 100).toFixed(1);
+                    html += `<td>${obs}<br><span class="expected">(${exp})</span><br><span class="expected">${pct}%</span></td>`;
+                }
+                html += `<td>${r.rowTotals[i]}</td></tr>`;
+            }
+
+            html += `<tr class="total-row"><td class="row-label">Total</td>`;
+            for (let j = 0; j < currentCols; j++) html += `<td>${r.colTotals[j]}</td>`;
+            html += `<td>${r.grandTotal}</td></tr></tbody></table>`;
+            html += '<div class="pub-table-note"><em>Note.</em> Expected frequencies are shown in parentheses. Row percentages are shown below expected values.</div>';
+            document.getElementById('pubContingencyTable').innerHTML = html;
+
+            let statsHtml = `<div class="pub-table-title">Table 2. Chi-Square Test Results</div>`;
+            statsHtml += '<table class="stats-table"><thead><tr><th>Statistic</th><th>Value</th></tr></thead><tbody>';
+            statsHtml += `<tr><td>Pearson Chi-Square (χ²)</td><td>${r.chiSquare.toFixed(3)}</td></tr>`;
+            statsHtml += `<tr><td>Degrees of Freedom (df)</td><td>${r.df}</td></tr>`;
+            statsHtml += `<tr><td>Asymptotic Significance (p)</td><td>${r.pValue < 0.001 ? '< .001' : r.pValue.toFixed(3)}</td></tr>`;
+            statsHtml += `<tr><td>Cramér's V</td><td>${r.cramersV.toFixed(3)}</td></tr>`;
+            statsHtml += `<tr><td>N of Valid Cases</td><td>${r.grandTotal}</td></tr>`;
+            statsHtml += '</tbody></table>';
+
+            const sigText = r.isSignificant ? 'statistically significant' : 'not statistically significant';
+            statsHtml += `<div class="pub-table-note"><em>Note.</em> The association between ${rowVarName} and ${colVarName} was ${sigText}, χ²(${r.df}) = ${r.chiSquare.toFixed(2)}, p ${r.pValue < 0.001 ? '< .001' : '= ' + r.pValue.toFixed(3)}, Cramér's V = ${r.cramersV.toFixed(2)}.</div>`;
+            document.getElementById('pubStatsTable').innerHTML = statsHtml;
+        }
+
+        function renderChart(type) {
+            if (!lastResults) return;
+            const r = lastResults;
+            const rowVarName = document.getElementById('rowVarSelect').value || 'Row Variable';
+            const colVarName = document.getElementById('colVarSelect').value || 'Column Variable';
+            const traces = [];
+            const colors = ['#004080', '#ffc107', '#28a745', '#dc3545', '#17a2b8', '#6f42c1', '#fd7e14', '#20c997'];
+
+            for (let j = 0; j < currentCols; j++) {
+                const yValues = [];
+                for (let i = 0; i < currentRows; i++) {
+                    yValues.push(type === 'percent' ? (r.observed[i][j] / r.rowTotals[i]) * 100 : r.observed[i][j]);
+                }
+                traces.push({
+                    x: r.labels.rowLabels, y: yValues,
+                    name: r.labels.colLabels[j], type: 'bar',
+                    marker: { color: colors[j % colors.length] },
+                    ...(type === 'percent' ? { text: yValues.map(v => v.toFixed(1) + '%'), textposition: 'inside' } : {})
+                });
+            }
+
+            const layout = {
+                title: { text: `<b>${colVarName} by ${rowVarName}</b>`, font: { family: 'Oswald', size: 18, color: '#004080' } },
+                barmode: type === 'grouped' ? 'group' : 'stack',
+                font: { family: 'Oswald' },
+                xaxis: { title: { text: rowVarName, font: { size: 14 } }, tickfont: { size: 12 } },
+                yaxis: { title: { text: type === 'percent' ? 'Percentage (%)' : 'Frequency', font: { size: 14 } }, tickfont: { size: 12 } },
+                legend: { orientation: 'h', y: -0.2 },
+                margin: { t: 60, b: 100, l: 60, r: 30 },
+                plot_bgcolor: '#fff', paper_bgcolor: '#fff'
+            };
+
+            Plotly.newPlot('chartArea', traces, layout, { responsive: true });
+        }
+
+        function exportChart(format) {
+            Plotly.downloadImage('chartArea', { format: format, width: 900, height: 500, filename: 'chi_square_chart' });
+        }
+
+        function copyTable(type) {
+            const container = document.getElementById(type === 'contingency' ? 'pubContingencyTable' : 'pubStatsTable');
+            const range = document.createRange();
+            range.selectNode(container);
+            window.getSelection().removeAllRanges();
+            window.getSelection().addRange(range);
+            document.execCommand('copy');
+            window.getSelection().removeAllRanges();
+            showAlert('Table copied! Paste into Word or Google Docs.', 'success');
+        }
+
+        function exportHTML() {
+            const rowVarName = document.getElementById('rowVarSelect').value || 'Row Variable';
+            const colVarName = document.getElementById('colVarSelect').value || 'Column Variable';
+            const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Chi-Square Results</title>
+<style>body{font-family:'Times New Roman',serif;font-size:12pt;max-width:800px;margin:40px auto;}
+table{width:100%;border-collapse:collapse;margin:20px 0;}th,td{padding:8px;text-align:center;}
+thead{border-top:2px solid #000;border-bottom:1px solid #000;}tbody{border-bottom:2px solid #000;}
+.note{font-size:10pt;font-style:italic;margin-top:10px;}.row-label{text-align:left;}</style></head><body>
+<h1 style="text-align:center;font-size:14pt;">Chi-Square Test of Independence Results</h1>
+<p style="text-align:center;font-size:11pt;">${rowVarName} × ${colVarName}</p>
+${document.getElementById('pubContingencyTable').innerHTML}<br>
+${document.getElementById('pubStatsTable').innerHTML}</body></html>`;
+
+            const blob = new Blob([html], { type: 'text/html' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'chi_square_results.html';
+            a.click();
+            URL.revokeObjectURL(url);
+            showAlert('HTML file downloaded!', 'success');
+        }
+
+        function clearData() {
+            for (let i = 0; i < currentRows; i++)
+                for (let j = 0; j < currentCols; j++)
+                    document.getElementById(`cell${i}_${j}`).value = 0;
+            updateTotals();
+            document.getElementById('resultsSection').classList.add('hidden');
+        }
+
+        function downloadSampleData() {
+            const sampleData = [];
+            const regions = ['Western Area', 'Northern', 'Eastern', 'Southern'];
+            const results = ['Positive', 'Negative'];
+            const ageGroups = ['Under 5', '5-14', '15+'];
+
+            for (let i = 0; i < 300; i++) {
+                sampleData.push({
+                    Region: regions[Math.floor(Math.random() * regions.length)],
+                    RDT_Result: Math.random() < 0.55 ? 'Positive' : 'Negative',
+                    Age_Group: ageGroups[Math.floor(Math.random() * ageGroups.length)]
+                });
+            }
+
+            const csv = Papa.unparse(sampleData);
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'chi_square_sample_data.csv';
+            a.click();
+            URL.revokeObjectURL(url);
+            showAlert('Sample data downloaded! Upload it to try the file import feature.', 'success');
+        }
+    </script>
+</body>
+</html>
